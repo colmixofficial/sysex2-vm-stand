@@ -1,0 +1,121 @@
+{
+  "pakete": [
+    {
+      "id": "2026-11-27",
+      "ziel": "desktop",
+      "datum": "2026-11-27",
+      "blatt": "18",
+      "titel": "vor Blatt 18 (Fr 27.11.)",
+      "datei": "pakete/desktop/2026-11-27.sh",
+      "sha256": "fc868ba145c30988de33bfd957feea3762c15a3bdde1dfc026ef1a7796fd1bd3"
+    },
+    {
+      "id": "2026-12-03",
+      "ziel": "desktop",
+      "datum": "2026-12-03",
+      "blatt": "19",
+      "titel": "vor Blatt 19 (Do 03.12.)",
+      "datei": "pakete/desktop/2026-12-03.sh",
+      "sha256": "ccb2828a44fbb77ebd9499287ce8261de3e4d0df7c5312876bccd200fadb14c2"
+    },
+    {
+      "id": "2026-12-03b",
+      "ziel": "desktop",
+      "datum": "2026-12-03",
+      "blatt": "20",
+      "titel": "vor Blatt 20 (Do 03.12., 14:05)",
+      "datei": "pakete/desktop/2026-12-03b.sh",
+      "sha256": "b397658653a9637b1c3c53610508e0da6c29637002a759f613fb0e01392977eb"
+    },
+    {
+      "id": "2026-12-10",
+      "ziel": "desktop",
+      "datum": "2026-12-10",
+      "blatt": "21",
+      "titel": "vor Blatt 21 (Do 10.12., 12:15)",
+      "datei": "pakete/desktop/2026-12-10.sh",
+      "sha256": "05e3a90c38a1e6150b6b3471398a81219c62937ae9bee33e80d0cd79cf23b36c"
+    },
+    {
+      "id": "2026-12-10b",
+      "ziel": "desktop",
+      "datum": "2026-12-10",
+      "blatt": "22",
+      "titel": "vor Blatt 22 (Do 10.12., 14:05)",
+      "datei": "pakete/desktop/2026-12-10b.sh",
+      "sha256": "3f418ef50be6727e860717ae493c0a54b2ae9183910e094abfaf99de430dae8c"
+    },
+    {
+      "id": "freiwillig-23",
+      "ziel": "desktop",
+      "datum": "2026-12-10",
+      "blatt": "23",
+      "titel": "vor Blatt 23 (freiwillige Bilanz)",
+      "datei": "pakete/desktop/freiwillig-23.sh",
+      "sha256": "1289bce4cf5587d3420321f06429d58222ee13635f58acec609a1f803001c8e2"
+    },
+    {
+      "id": "2026-12-17",
+      "ziel": "desktop",
+      "datum": "2026-12-17",
+      "blatt": "14b",
+      "titel": "vor Blatt 14b (Do 17.12., 14:05)",
+      "datei": "pakete/desktop/2026-12-17.sh",
+      "sha256": "a5666699b88530df23a9f66c6d212068d21f484a39632827b9c2843924f7bc94"
+    },
+    {
+      "id": "2027-01-07",
+      "ziel": "desktop",
+      "datum": "2027-01-07",
+      "blatt": "27",
+      "titel": "vor Blatt 27 (Do 07.01.)",
+      "datei": "pakete/desktop/2027-01-07.sh",
+      "sha256": "73acba854fdf9e590471f83cabc8e4e4e15e528fb58b0a630c4d0f5550d1ba1a"
+    },
+    {
+      "id": "2027-01-08",
+      "ziel": "desktop",
+      "datum": "2027-01-08",
+      "blatt": "28",
+      "titel": "vor Blatt 28 (Fr 08.01.)",
+      "datei": "pakete/desktop/2027-01-08.sh",
+      "sha256": "0b111fc76ce6157822e074ce820dc5be562b478eea039375a31043d8b106b05e"
+    },
+    {
+      "id": "2027-01-14",
+      "ziel": "desktop",
+      "datum": "2027-01-14",
+      "blatt": "29",
+      "titel": "vor Blatt 29 (Do 14.01.)",
+      "datei": "pakete/desktop/2027-01-14.sh",
+      "sha256": "9ef5b13fef370fb045ce20ada638b29cfadfe7f63d6da81f45adb0003ece5233"
+    },
+    {
+      "id": "2027-01-21",
+      "ziel": "desktop",
+      "datum": "2027-01-21",
+      "blatt": "30",
+      "titel": "vor Blatt 30 (Do 21.01.)",
+      "datei": "pakete/desktop/2027-01-21.sh",
+      "sha256": "4f6a8cf123205b746135f324aba8b0be25fa0987232690bc60910a0efcf4c642"
+    },
+    {
+      "id": "2027-01-22",
+      "ziel": "desktop",
+      "datum": "2027-01-22",
+      "blatt": "31",
+      "titel": "vor Blatt 31 (Fr 22.01.)",
+      "datei": "pakete/desktop/2027-01-22.sh",
+      "sha256": "1ac43deacb325002ec2d0b971b3464235e47ab3793242d670b265c96f5b5529c"
+    },
+    {
+      "id": "2027-01-28",
+      "ziel": "desktop",
+      "datum": "2027-01-28",
+      "blatt": "32",
+      "titel": "vor Blatt 32 (Do 28.01.)",
+      "datei": "pakete/desktop/2027-01-28.sh",
+      "sha256": "b0204afc2efc3509d3d0c438c2616541e2f06f2cf32d9d09fb70674390994b9b"
+    }
+  ]
+}
