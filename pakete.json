@@ -1,0 +1,17 @@
+{
+  "pakete": [
+    {"id": "2026-11-27", "ziel": "desktop", "datum": "2026-11-27", "blatt": "18", "titel": "vor Blatt 18 (Fr 27.11.)", "stufen": ["s00-weber"], "startpaket": true, "academy": 7429},
+    {"id": "2026-12-03", "ziel": "desktop", "datum": "2026-12-03", "blatt": "19", "titel": "vor Blatt 19 (Do 03.12.)", "stufen": ["s00-weber", "s18-konten"], "startpaket": true, "academy": 7430},
+    {"id": "2026-12-03b", "ziel": "desktop", "datum": "2026-12-03", "blatt": "20", "titel": "vor Blatt 20 (Do 03.12., 14:05)", "stufen": ["s00-weber", "s18-konten", "s19-aendern"], "startpaket": true, "academy": 7431},
+    {"id": "2026-12-10", "ziel": "desktop", "datum": "2026-12-10", "blatt": "21", "titel": "vor Blatt 21 (Do 10.12., 12:15)", "stufen": ["s00-weber", "s18-konten", "s19-aendern", "s20-gruppen"], "startpaket": true, "academy": 7432},
+    {"id": "2026-12-10b", "ziel": "desktop", "datum": "2026-12-10", "blatt": "22", "titel": "vor Blatt 22 (Do 10.12., 14:05)", "stufen": ["s00-weber", "s18-konten", "s19-aendern", "s20-gruppen"], "startpaket": true, "academy": 7433},
+    {"id": "freiwillig-23", "ziel": "desktop", "datum": "2026-12-10", "blatt": "23", "titel": "vor Blatt 23 (freiwillige Bilanz)", "stufen": ["s00-weber", "s18-konten", "s19-aendern", "s20-gruppen", "s22-rechte"], "startpaket": true, "academy": 7434},
+    {"id": "2026-12-17", "ziel": "desktop", "datum": "2026-12-17", "blatt": "14b", "titel": "vor Blatt 14b (Do 17.12., 14:05)", "stufen": ["s00-weber", "s18-konten", "s19-aendern", "s20-gruppen", "s22-rechte"], "startpaket": true, "academy": 7883},
+    {"id": "2027-01-07", "ziel": "desktop", "datum": "2027-01-07", "blatt": "27", "titel": "vor Blatt 27 (Do 07.01.)", "stufen": ["s00-weber", "s18-konten", "s19-aendern", "s20-gruppen", "s22-rechte"], "startpaket": true, "academy": 7904},
+    {"id": "2027-01-08", "ziel": "desktop", "datum": "2027-01-08", "blatt": "28", "titel": "vor Blatt 28 (Fr 08.01.)", "stufen": ["s00-weber", "s18-konten", "s19-aendern", "s20-gruppen", "s22-rechte"], "startpaket": true, "academy": 7905},
+    {"id": "2027-01-14", "ziel": "desktop", "datum": "2027-01-14", "blatt": "29", "titel": "vor Blatt 29 (Do 14.01.)", "stufen": ["s00-weber", "s18-konten", "s19-aendern", "s20-gruppen", "s22-rechte"], "startpaket": true, "academy": 7906},
+    {"id": "2027-01-21", "ziel": "desktop", "datum": "2027-01-21", "blatt": "30", "titel": "vor Blatt 30 (Do 21.01.)", "stufen": ["s00-weber", "s18-konten", "s19-aendern", "s20-gruppen", "s22-rechte"], "startpaket": true, "academy": 7909},
+    {"id": "2027-01-22", "ziel": "desktop", "datum": "2027-01-22", "blatt": "31", "titel": "vor Blatt 31 (Fr 22.01.)", "stufen": ["s00-weber", "s18-konten", "s19-aendern", "s20-gruppen", "s22-rechte"], "startpaket": true, "academy": 7910},
+    {"id": "2027-01-28", "ziel": "desktop", "datum": "2027-01-28", "blatt": "32", "titel": "vor Blatt 32 (Do 28.01.)", "stufen": ["s00-weber", "s18-konten", "s19-aendern", "s20-gruppen", "s22-rechte", "s31-sicherung"], "startpaket": true, "academy": 7911}
+  ]
+}
