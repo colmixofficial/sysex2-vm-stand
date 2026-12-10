@@ -1,0 +1,23 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: bash tests/build-check.sh
+      - name: Sind wget, whiptail, python3 in den Ubuntu-Grundpaketen? (nur Info)
+        run: |
+          for m in ubuntu-minimal ubuntu-standard ubuntu-server ubuntu-desktop-minimal; do
+            echo "$m:"; apt-cache depends "$m" 2>/dev/null | grep -E ' (wget|whiptail|python3)$' || echo "  (keiner direkt)"
+          done
+  vm:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: { system: [server, desktop] }
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/test.sh ${{ matrix.system }}
