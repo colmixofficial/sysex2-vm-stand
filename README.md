@@ -1,5 +1,48 @@
 # SYSEX2 3TPIF1 · VM auf den Kursstand bringen
 
+## Für Schüler: das Tool sysex2
+
+Du hast eine Stunde verpasst? `sysex2` bringt deine VM auf den Stand **vor** der Stunde: Konten, Gruppen, Ordner und Dateien. Es legt nur an, was fehlt. Es löscht nichts und überschreibt nichts. Neue Konten bekommen das Passwort `test123`.
+
+Einmal installieren (Terminal: Strg+Alt+T):
+
+```
+wget -qO- https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/install.sh | sudo bash
+```
+
+Danach, so oft du willst:
+
+```
+sudo sysex2                 # Menü: das neueste freigegebene Paket ist ausgewählt
+sysex2 --liste              # freigegebene Pakete anzeigen
+sysex2 --pruefen            # zeigen, was fehlt (ändert nichts)
+sudo sysex2 --paket <id>    # ein Paket ohne Menü
+sudo sysex2 --update        # Tool aktualisieren
+sysex2 --hilfe
+```
+
+Danach abmelden und wieder anmelden (neue Gruppen gelten erst dann).
+Auf Ubuntu Desktop gibt es auch den Starter „SYSEX2 Stand“. Das Tool erkennt Desktop und Server selbst (`--desktop` / `--server` zum Überschreiben).
+Entfernen: `wget -qO- https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/uninstall.sh | sudo bash` (Konten und Dateien bleiben).
+
+## Für die Lehrkraft: Pakete freigeben
+
+Schüler sehen nur Pakete, die in `freigabe.json` auf `true` stehen. Neue Pakete sind aus.
+
+- **Admin-Seite**: https://colmixofficial.github.io/sysex2-vm-stand/admin/ (oder `admin/index.html` lokal im Browser öffnen).
+  Einmal einen fine-grained Personal Access Token einfügen: GitHub, Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token. Repository access: Only select repositories, `sysex2-vm-stand`. Permissions: Contents: Read and write. Der Token bleibt nur in diesem Browser („Token vergessen“ löscht ihn). Ohne Token zeigt die Seite nur an.
+  Schalter setzen, „Speichern“: das ist ein Commit auf `freigabe.json`. „Bis heute freigeben“ schaltet alle Pakete bis heute ein, „Alles aus“ alles aus.
+- **Direkt in der Datei**: `freigabe.json` auf GitHub bearbeiten, z. B. `{"desktop": {"2026-12-10b": true}, "server": {}}`. Was fehlt, ist aus.
+- GitHub hält die Dateien bis zu 5 Minuten zwischen. Eine Freigabe ist also nach höchstens 5 Minuten bei den Schülern.
+- GitHub Pages einmal einschalten: Repo, Settings, Pages, Source „Deploy from a branch“, Branch `main`, Ordner `/ (root)`, Save.
+
+Aufbau: `stufen/<ziel>/` (Bausteine), `pakete.json` (welche Stufen in welches Paket), `tools/build.sh` (baut `pakete/`, `katalog.json` mit sha256 und die alten `startpakete/`), `freigabe.json` (nur die Schalter), `client/sysex2` (das Tool), `admin/index.html`. Neues Paket: [docs/NEUES-PAKET.md](docs/NEUES-PAKET.md).
+Tests: `bash tests/build-check.sh`; die VM-Tests (`tests/test.sh`) laufen bei jedem Push in GitHub Actions auf Ubuntu 24.04.
+
+**Sicherheit**: Wer in dieses Repo pushen kann, kann Befehle als root auf den VMs der Schüler ausführen. Darum: 2FA auf GitHub, keine weiteren Personen mit Schreibrecht, Token nur fine-grained und nur für dieses Repo. Die sha256 im Katalog schützt vor kaputten oder halb geladenen Dateien, **nicht** vor einem gekaperten Konto.
+
+## Kapitel 4 und 5: stand.sh
+
 Für die Lehrkraft: bringt eine Ubuntu-VM auf den Stand, den die Klasse nach den Stunden von Kapitel 4 und 5 hat (Ordner Weber, Preisliste, /srv/weber, Rechnungen, Pakete). So sind mehrere VMs gleich.
 
 ```
@@ -28,7 +71,7 @@ sudo bash test-19-11.sh
 
 ## Startpakete für Schüler (Kapitel 6 bis 8)
 
-Für Schüler, die eine Stunde verpasst haben. Ein Startpaket bringt die VM auf den Stand **vor** der Stunde: Konten, Gruppen, Ordner und Dateien. Es legt nur an, was fehlt. Es löscht und überschreibt nichts. Man kann es mehrmals starten. Neue Konten bekommen das Passwort `test123`.
+Die alten Links (Academy) gehen weiter. Neu ist das Tool `sysex2` oben. Ein Startpaket bringt die VM auf den Stand **vor** der Stunde: Konten, Gruppen, Ordner und Dateien. Es legt nur an, was fehlt. Es löscht und überschreibt nichts. Man kann es mehrmals starten. Neue Konten bekommen das Passwort `test123`.
 
 Im Terminal der VM (Strg+Alt+T) eine Zeile eingeben, danach abmelden und wieder anmelden:
 
