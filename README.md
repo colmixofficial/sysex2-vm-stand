@@ -25,3 +25,27 @@ Erstellt die Startdateien für den Test (`~/kunden`, `~/vorlagen`, `aufgaben.txt
 wget -q https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/test-19-11.sh
 sudo bash test-19-11.sh
 ```
+
+## Startpakete für Schüler (Kapitel 6 bis 8)
+
+Für Schüler, die eine Stunde verpasst haben. Ein Startpaket bringt die VM auf den Stand **vor** der Stunde: Konten, Gruppen, Ordner und Dateien. Es legt nur an, was fehlt. Es löscht und überschreibt nichts. Man kann es mehrmals starten. Neue Konten bekommen das Passwort `test123`.
+
+Im Terminal der VM (Strg+Alt+T) eine Zeile eingeben, danach abmelden und wieder anmelden:
+
+| Stunde | Befehl |
+|---|---|
+| Fr 27.11. · Blatt 18 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2026-11-27.sh && sudo bash sp.sh` |
+| Do 03.12. · Blatt 19 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2026-12-03.sh && sudo bash sp.sh` |
+| Do 03.12. 14:05 · Blatt 20 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2026-12-03b.sh && sudo bash sp.sh` |
+| Do 10.12. 12:15 · Blatt 21 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2026-12-10.sh && sudo bash sp.sh` |
+| Do 10.12. 14:05 · Blatt 22 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2026-12-10b.sh && sudo bash sp.sh` |
+| Freiwillig · Blatt 23 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/freiwillig-23.sh && sudo bash sp.sh` |
+| Do 17.12. · Blatt 14b | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2026-12-17.sh && sudo bash sp.sh` |
+| Do 07.01. · Blatt 27 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2027-01-07.sh && sudo bash sp.sh` |
+| Fr 08.01. · Blatt 28 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2027-01-08.sh && sudo bash sp.sh` |
+| Do 14.01. · Blatt 29 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2027-01-14.sh && sudo bash sp.sh` |
+| Do 21.01. · Blatt 30 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2027-01-21.sh && sudo bash sp.sh` |
+| Fr 22.01. · Blatt 31 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2027-01-22.sh && sudo bash sp.sh` |
+| Do 28.01. · Blatt 32 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2027-01-28.sh && sudo bash sp.sh` |
+
+Die Sicherung mit Déjà Dup (Blatt 31) kann kein Skript nachholen. Das Paket für Blatt 32 zeigt dazu einen Hinweis.

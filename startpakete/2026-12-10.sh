@@ -1,0 +1,78 @@
+#!/bin/bash
+# SYSEX2 3TPIF1 · Startpaket vor Blatt 21 (Do 10.12., 12:15)
+# Bringt deine Ubuntu-Desktop-VM auf den Stand, den du für diese Stunde brauchst.
+# Es legt nur an, was fehlt. Nichts von deiner Arbeit wird gelöscht oder überschrieben.
+# Start im Terminal (Strg+Alt+T):
+#   wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2026-12-10.sh && sudo bash sp.sh
+set -u
+PW="test123"
+if [ "$(id -u)" -ne 0 ]; then echo "Bitte so starten: sudo bash $0"; exit 1; fi
+ME="${SUDO_USER:-}"
+if [ -z "$ME" ] || [ "$ME" = "root" ]; then echo "Starte das Skript aus deinem eigenen Konto mit: sudo bash $0"; exit 1; fi
+H="$(getent passwd "$ME" | cut -d: -f6)"
+NEU=0
+ok(){ echo "  [ok]  $*"; }
+neu(){ echo "  [neu] $*"; NEU=$((NEU+1)); }
+konto(){ # name "Voller Name"
+  if id "$1" >/dev/null 2>&1; then ok "Konto $1 gibt es schon"
+  else
+    adduser --disabled-password --comment "$2" "$1" >/dev/null 2>&1 || adduser --disabled-password --gecos "$2" "$1" >/dev/null 2>&1
+    echo "$1:$PW" | chpasswd && neu "Konto $1 ($2), Passwort $PW"
+  fi; }
+gruppe(){ if getent group "$1" >/dev/null; then ok "Gruppe $1 gibt es schon"; else addgroup "$1" >/dev/null 2>&1 && neu "Gruppe $1"; fi; }
+mitglied(){ # konto gruppe
+  if id -nG "$1" 2>/dev/null | tr ' ' '\n' | grep -qx "$2"; then ok "$1 ist in $2"; else adduser "$1" "$2" >/dev/null 2>&1 && neu "$1 in Gruppe $2"; fi; }
+datei_home(){ # relativer Pfad, Inhalt (nur wenn sie fehlt)
+  local f="$H/$1"
+  if [ -e "$f" ]; then ok "~/$1 gibt es schon"
+  else mkdir -p "$(dirname "$f")"; printf '%s' "$2" > "$f"; chown -R "$ME:$ME" "$H/${1%%/*}"; neu "~/$1"; fi; }
+ordner_srv(){ # pfad gruppe rechte
+  if [ -d "$1" ]; then ok "$1 gibt es schon (Rechte nicht verändert)"
+  else mkdir -p "$1"; chgrp "$2" "$1"; chmod "$3" "$1"; neu "$1 (Gruppe $2, $3)"; fi; }
+echo "SYSEX2 · Startpaket vor Blatt 21 (Do 10.12., 12:15) für das Konto $ME"
+echo "1. Ordner Weber und Preislisten (Kapitel 4 und 5)"
+datei_home Weber/preisliste.txt 'Werkstatt Weber - Preisliste 2026
+Motoröl wechseln: 95 Euro
+Reifenwechsel: 40 Euro
+Bremsen prüfen: 35 Euro
+Klimaanlage füllen: 99 Euro
+Inspektion klein: 149 Euro
+Inspektion komplett: 289 Euro
+Autowäsche: 15 Euro
+Scheibenwischer wechseln: 25 Euro
+Stand: Oktober 2026
+'
+datei_home Weber/Kunden/mueller.txt 'Termin: Montag 9 Uhr
+'
+datei_home Weber/Kunden/schmit.txt ""
+datei_home Weber/Fotos/auto_schmit.jpg ""
+datei_home Weber/Rechnungen/r014.txt 'Kunde: Schmit, Bremsen prüfen, 35 Euro
+'
+datei_home Weber/Rechnungen/r015.txt 'Kunde: Müller, Reifenwechsel, 40 Euro
+'
+datei_home Weber/Rechnungen/r016.txt 'Kunde: Schmit, Inspektion klein, 149 Euro
+'
+if [ -f /srv/weber/preisliste.txt ]; then ok "/srv/weber/preisliste.txt gibt es schon"; else mkdir -p /srv/weber; cp "$H/Weber/preisliste.txt" /srv/weber/; chown root:root /srv/weber/preisliste.txt; chmod 644 /srv/weber/preisliste.txt; neu "/srv/weber/preisliste.txt (root, -rw-r--r--)"; fi
+echo "2. Konten aus Blatt 18"
+konto hoffmann "Anna Hoffmann"
+konto tom "Tom Schmit"
+konto hansen "Lisa Hansen"
+echo "3. Änderungen aus Blatt 19"
+if getent passwd tom | cut -d: -f5 | grep -q "Lehrling"; then ok "tom hat die Beschreibung Tom Schmit, Lehrling"; else usermod -c "Tom Schmit, Lehrling" tom && neu "tom: Beschreibung Tom Schmit, Lehrling"; fi
+if passwd -S tom | awk '{print $2}' | grep -q "^L"; then passwd -u tom >/dev/null && neu "tom entsperrt"; else ok "tom ist offen (P)"; fi
+echo "4. Gruppen aus Blatt 20"
+gruppe werkstatt
+gruppe buero
+mitglied tom werkstatt
+mitglied "$ME" werkstatt
+mitglied hoffmann buero
+konto lea "Lea Muller"
+konto jonas "Jonas Weis"
+gruppe service
+mitglied lea service
+mitglied jonas service
+konto klein "Sophie Klein"
+mitglied klein buero
+echo
+if [ "$NEU" -gt 0 ]; then echo "Fertig: $NEU Dinge neu angelegt. Neue Konten haben das Passwort $PW."; else echo "Fertig: Dein Stand war schon vollständig."; fi
+echo "Wichtig: Neue Gruppen gelten erst nach einer neuen Anmeldung (abmelden und wieder anmelden)."
