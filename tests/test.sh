@@ -80,15 +80,15 @@ echo "== Prüfen ändert nichts"
 s0=$(stand)
 o=$(als sysex2 --pruefen $P); echo "$o" | tail -4
 pruef "--pruefen ohne sudo meldet [fehlt]" enthaelt "$o" "\[fehlt\]"
-pruef "--pruefen ohne sudo ändert nichts" test "$s0" = "$(stand)"
+gleich "--pruefen ohne sudo ändert nichts"
 o=$(als_sudo sysex2 --pruefen $P)
-pruef "--pruefen mit sudo ändert nichts" test "$s0" = "$(stand)"
+gleich "--pruefen mit sudo ändert nichts"
 pruef "--pruefen ohne id nimmt das neueste" enthaelt "$(als sysex2 --pruefen)" "Prüfung für Paket"
 
 echo "== Sperren"
 o=$(als sysex2 --paket $P); rc=$?
 pruef "--paket ohne sudo wird abgelehnt" test $rc -ne 0
-o=$(sudo env SYSEX2_URL=$U sysex2 --paket $P 2>&1); rc=$?
+o=$(sudo env -u SUDO_USER SYSEX2_URL=$U sysex2 --paket $P 2>&1); rc=$?
 pruef "--paket als root ohne eigenes Konto wird abgelehnt" test $rc -ne 0
 o=$(als_sudo sysex2 --paket $AUS); rc=$?; echo "$o"
 pruef "nicht freigegebenes Paket wird abgelehnt (rc 4)" test $rc -eq 4
@@ -96,7 +96,7 @@ pruef "Meldung nicht freigegeben" enthaelt "$o" "nicht freigegeben"
 o=$(als_sudo sysex2 --paket $KAPUTT); rc=$?; echo "$o"
 pruef "falsche sha256 wird abgelehnt (rc 3)" test $rc -eq 3
 pruef "Meldung Prüfsumme" enthaelt "$o" "Prüfsumme"
-pruef "nach Ablehnungen nichts geändert" test "$s0" = "$(stand)"
+gleich "nach Ablehnungen nichts geändert"
 o=$(als sysex2 --paket unbekannt-1 2>&1; als_sudo sysex2 --paket "../../x")
 pruef "unbekannte id wird abgelehnt" enthaelt "$o" "nicht freigegeben"
 
