@@ -47,19 +47,21 @@ sudo useradd -m -s /bin/bash schueler 2>/dev/null
 echo 'schueler ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/schueler >/dev/null
 als(){ sudo -u schueler -H env SYSEX2_URL=$U "$@" 2>&1; }              # Schüler ohne sudo
 als_sudo(){ sudo -u schueler -H sudo SYSEX2_URL=$U "$@" 2>&1; }        # Schüler mit sudo (SUDO_USER=schueler)
-stand(){ sudo sh -c 'cat /etc/passwd /etc/group /etc/shadow; find /home /srv -printf "%p %m %u %g %s\n" 2>/dev/null | sort' | sha256sum; }
+# Stand von Konten, Gruppen, Homes und /srv (ohne /home/runner, dort schreibt GitHub Actions selbst)
+stand(){ sudo sh -c 'cat /etc/passwd /etc/group /etc/shadow; find /home /srv -path /home/runner -prune -o -printf "%p %m %u %g %s\n" 2>/dev/null | sort'; }
+gleich(){ local jetzt; jetzt=$(stand); if [ "$s0" = "$jetzt" ]; then ja "$1"; else nein "$1"; diff <(echo "$s0") <(echo "$jetzt") | head -20; fi; }
 
 echo "== Installation ($SYS)"
 a=$(wget -qO- $U/install.sh | sudo SYSEX2_URL=$U bash 2>&1); echo "$a"
 pruef "install: Tool liegt in /usr/local/bin" test -x /usr/local/bin/sysex2
 if [ "$SYS" = desktop ]; then
-  pruef "install: Desktop erkannt" enthaelt "$a" "Ubuntu Desktop"
-  pruef "install: Starter SYSEX2 Stand" grep -q "Name=SYSEX2 Stand" /usr/share/applications/sysex2.desktop
-  pruef "install: Hinweis beim Anmelden" test -f /etc/xdg/autostart/sysex2-hinweis.desktop
+  pruef "install: Desktop erkannt" enthaelt "$a" "Ubuntu Desktop"   # nur desktop
+  pruef "install: Starter SYSEX2 Stand" grep -q "Name=SYSEX2 Stand" /usr/share/applications/sysex2.desktop   # nur desktop
+  pruef "install: Hinweis beim Anmelden" test -f /etc/xdg/autostart/sysex2-hinweis.desktop   # nur desktop
 else
-  pruef "install: Server erkannt" enthaelt "$a" "Ubuntu Server"
-  pruef "install: motd-Hinweis ausführbar" test -x /etc/update-motd.d/90-sysex2
-  pruef "install: motd-Hinweis Syntax" sh -n /etc/update-motd.d/90-sysex2
+  pruef "install: Server erkannt" enthaelt "$a" "Ubuntu Server"   # nur server
+  pruef "install: motd-Hinweis ausführbar" test -x /etc/update-motd.d/90-sysex2   # nur server
+  pruef "install: motd-Hinweis Syntax" sh -n /etc/update-motd.d/90-sysex2   # nur server
 fi
 pruef "--version" enthaelt "$(als sysex2 --version)" "sysex2 1"
 pruef "--hilfe nennt 5 Minuten" enthaelt "$(als sysex2 --hilfe)" "5 Minuten"
@@ -153,6 +155,9 @@ pruef "uninstall: Konto tom bleibt" id tom
 pruef "uninstall: Dateien bleiben" test -f /home/schueler/Weber/Kunden/mueller.txt -a -d /srv/weber/auftraege
 pruef "uninstall: eigene Datei unverändert" test "$EIGEN" = "$(sha256sum < /home/schueler/Weber/preisliste.txt)"
 
+# Jede Prüfung muss ein Ergebnis liefern (ein Tippfehler im Test darf nicht still durchgehen)
+ERWARTET=$(grep -E '^ *(pruef|gleich) "' "$0" | grep -cv "# nur $ANDERS\$")
+[ $((OK + FEHLER)) -eq "$ERWARTET" ] || nein "Anzahl Prüfungen: $((OK + FEHLER)) statt $ERWARTET"
 echo
 echo "Ergebnis $SYS: $OK bestanden, $FEHLER fehlgeschlagen."
 [ "$FEHLER" -eq 0 ]
