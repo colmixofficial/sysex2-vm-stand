@@ -24,7 +24,7 @@ fi
 
 echo "== Testquelle bauen (Kopie des Repos, eigenes Server-Testpaket, eigene Freigabe)"
 W=$(mktemp -d); cp -r "$REPO/." "$W/"; rm -rf "$W/.git"
-cp "$W"/stufen/desktop/*.sh "$W/stufen/server/"
+mkdir -p "$W/stufen/server"; cp "$W"/stufen/desktop/*.sh "$W/stufen/server/"
 python3 - "$W/pakete.json" <<'PY'
 import json, sys
 p = sys.argv[1]; d = json.load(open(p, encoding="utf-8"))
