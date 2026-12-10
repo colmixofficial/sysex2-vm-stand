@@ -1,0 +1,210 @@
+#!/bin/bash
+# sysex2: Startpakete für SYSEX2 3TPIF1 holen (nur Pakete, die die Lehrkraft freigegeben hat).
+# Quelle: https://github.com/colmixofficial/sysex2-vm-stand
+set -u
+VERSION="1.0"
+URL="${SYSEX2_URL:-https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main}"
+LOG=/var/log/sysex2.log
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+
+hilfe(){ cat <<'EOF'
+sysex2: bringt deine VM auf den Stand vor einer Stunde (Konten, Gruppen, Ordner, Dateien).
+Es legt nur an, was fehlt. Es löscht nichts und überschreibt nichts.
+
+  sudo sysex2               Menü: freigegebene Pakete, das neueste ist ausgewählt
+  sysex2 --liste            freigegebene Pakete anzeigen
+  sysex2 --pruefen [id]     zeigen, was fehlt (ändert nichts; mit sudo genauer)
+  sudo sysex2 --paket <id>  ein Paket ohne Menü starten
+  sudo sysex2 --update      das Tool selbst aktualisieren
+  sysex2 --version          Version anzeigen
+  sysex2 --hilfe            diese Hilfe
+
+  --desktop / --server      System selbst wählen (sonst automatisch erkannt)
+
+Neue Konten bekommen das Passwort test123.
+Neue Gruppen gelten erst nach einer neuen Anmeldung (abmelden und wieder anmelden).
+GitHub hält die Dateien bis zu 5 Minuten zwischen. Ein eben freigegebenes Paket
+erscheint deshalb manchmal erst nach 5 Minuten.
+Protokoll: /var/log/sysex2.log
+EOF
+}
+
+ziel_erkennen(){
+  if dpkg-query -W -f='${Status}\n' gnome-shell ubuntu-desktop ubuntu-desktop-minimal 2>/dev/null | grep -q "install ok installed"
+  then echo desktop; else echo server; fi
+}
+
+laden(){ # pfad-im-repo zieldatei
+  wget -q -T 15 -t 2 -O "$2" "$URL/$1" 2>/dev/null; local rc=$?
+  [ "$rc" -eq 0 ] && return 0
+  if [ "$rc" -eq 8 ]; then echo "Die Datei $1 gibt es auf GitHub nicht." >&2; exit 2; fi
+  echo "Keine Verbindung zu GitHub. Prüfe das Netz der VM (zum Beispiel Firefox öffnen) und versuche es noch einmal." >&2
+  exit 2
+}
+
+# freigegebene Pakete für $ZIEL, neuestes zuerst: id<TAB>datum<TAB>blatt<TAB>titel<TAB>sha256
+PY='
+import json, re, sys
+k, f, z = sys.argv[1:4]
+try:
+    kat = json.load(open(k, encoding="utf-8"))["pakete"]
+    fr = json.load(open(f, encoding="utf-8")).get(z)
+except Exception:
+    sys.exit(3)
+fr = fr if isinstance(fr, dict) else {}
+gut = lambda p: (isinstance(p, dict) and p.get("ziel") == z and fr.get(p.get("id")) is True
+    and re.fullmatch(r"[a-z0-9][a-z0-9-]*", str(p.get("id"))) and re.fullmatch(r"[0-9a-f]{64}", str(p.get("sha256"))))
+zeilen = sorted((p for p in kat if gut(p)), key=lambda p: (str(p.get("datum")), p["id"]), reverse=True)
+for p in zeilen:
+    print("\t".join(str(p.get(x, "")).replace("\t", " ").replace("\n", " ") for x in ("id", "datum", "blatt", "titel", "sha256")))
+'
+freigegeben(){
+  laden katalog.json "$TMP/katalog.json"
+  laden freigabe.json "$TMP/freigabe.json"
+  python3 -c "$PY" "$TMP/katalog.json" "$TMP/freigabe.json" "$ZIEL" > "$TMP/liste" \
+    || { echo "Katalog oder Freigabe ist gerade nicht lesbar. Bitte in 5 Minuten noch einmal versuchen." >&2; exit 2; }
+}
+
+datum_de(){ echo "${1:8:2}.${1:5:2}.${1:0:4}"; }
+
+# Zeile zum Paket suchen (leer = neuestes). Setzt ID DATUM BLATT TITEL SHA.
+waehlen(){
+  local id datum blatt titel sha
+  while IFS=$'\t' read -r id datum blatt titel sha; do
+    if [ -z "$1" ] || [ "$1" = "$id" ]; then ID=$id DATUM=$datum BLATT=$blatt TITEL=$titel SHA=$sha; return 0; fi
+  done < "$TMP/liste"
+  return 1
+}
+
+nicht_frei(){
+  if [ -z "$1" ]; then echo "Für $ZIEL ist gerade kein Paket freigegeben." >&2
+  else echo "Das Paket $1 ist für $ZIEL nicht freigegeben. Freigegebene Pakete: sysex2 --liste" >&2; fi
+  exit 4
+}
+
+holen(){ # lädt das Paket nach $TMP/paket.sh und prüft sha256
+  laden "pakete/$ZIEL/$ID.sh" "$TMP/paket.sh"
+  if ! echo "$SHA  $TMP/paket.sh" | sha256sum -c --status; then
+    echo "Die Prüfsumme des Pakets $ID stimmt nicht. Es wird nicht gestartet." >&2
+    echo "Vielleicht wurde es gerade erneuert. Warte 5 Minuten und versuche es noch einmal." >&2
+    exit 3
+  fi
+}
+
+braucht_sudo(){
+  if [ "$(id -u)" -ne 0 ]; then echo "Bitte so starten: sudo sysex2 $*" >&2; exit 1; fi
+  if [ -z "${SUDO_USER:-}" ] || [ "$SUDO_USER" = root ]; then echo "Starte sysex2 aus deinem eigenen Konto mit: sudo sysex2 $*" >&2; exit 1; fi
+}
+
+starten(){
+  holen
+  echo "Paket $ID: $TITEL ($ZIEL)"
+  bash "$TMP/paket.sh" | tee "$TMP/ausgabe"; local rc=${PIPESTATUS[0]}
+  local n; n=$(grep -c '\[neu\]' "$TMP/ausgabe")
+  printf '%s konto=%s paket=%s/%s neu=%s rc=%s\n' "$(date '+%F %T')" "$SUDO_USER" "$ZIEL" "$ID" "$n" "$rc" >> "$LOG"
+  return "$rc"
+}
+
+menue(){
+  command -v whiptail >/dev/null || { echo "whiptail fehlt. Ohne Menü: sysex2 --liste, dann sudo sysex2 --paket <id>" >&2; exit 1; }
+  local args=() id datum blatt titel sha
+  while IFS=$'\t' read -r id datum blatt titel sha; do
+    args+=("$id" "$(datum_de "$datum")  Blatt $blatt  $titel")
+  done < "$TMP/liste"
+  [ ${#args[@]} -gt 0 ] || nicht_frei ""
+  local wahl
+  wahl=$(whiptail --title "SYSEX2 Startpakete ($ZIEL)" --menu \
+    "Wähle das Paket für die Stunde, die du nachholst. Oben steht das neueste.\nEs legt nur an, was fehlt." \
+    20 76 10 "${args[@]}" 3>&1 1>&2 2>&3) || { echo "Abgebrochen. Nichts geändert."; exit 0; }
+  waehlen "$wahl" || nicht_frei "$wahl"
+  starten
+}
+
+hinweis(){ # Text für Login (motd) oder Desktop-Meldung; still, wenn nichts zu tun ist
+  freigegeben 2>/dev/null
+  waehlen "" || return 0
+  grep -q " paket=$ZIEL/$ID " "$LOG" 2>/dev/null && return 0
+  MELDUNG="SYSEX2: Freigegeben ist das Startpaket $TITEL. Holen mit: sudo sysex2"
+}
+
+einrichten(){ # von install.sh aufgerufen
+  touch "$LOG"; chmod 644 "$LOG"
+  if [ "$ZIEL" = desktop ]; then
+    cat > /usr/share/applications/sysex2.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=SYSEX2 Stand
+Comment=Startpaket für die Stunde holen
+Exec=bash -c "sudo sysex2; echo; read -rp 'Enter drücken zum Schließen. ' x"
+Icon=utilities-terminal
+Terminal=true
+Categories=System;
+EOF
+    mkdir -p /etc/xdg/autostart
+    cat > /etc/xdg/autostart/sysex2-hinweis.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=SYSEX2 Hinweis
+Comment=Meldet ein neu freigegebenes Startpaket (installiert nichts)
+Exec=sh -c "sleep 20; /usr/local/bin/sysex2 --melden"
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+EOF
+    echo "Eingerichtet für Ubuntu Desktop: Starter \"SYSEX2 Stand\" und Hinweis beim Anmelden."
+  else
+    mkdir -p /etc/update-motd.d
+    cat > /etc/update-motd.d/90-sysex2 <<'EOF'
+#!/bin/sh
+# SYSEX2: Hinweis beim Anmelden (höchstens 2 Sekunden, installiert nichts)
+timeout 2 /usr/local/bin/sysex2 --hinweis 2>/dev/null || true
+EOF
+    chmod 755 /etc/update-motd.d/90-sysex2
+    echo "Eingerichtet für Ubuntu Server: Hinweis beim Anmelden."
+  fi
+}
+
+ZIEL=""; BEFEHL=menue; ARG=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --desktop) ZIEL=desktop ;;
+    --server) ZIEL=server ;;
+    --liste|--update|--version|--hinweis|--melden|--einrichten) BEFEHL=${1#--} ;;
+    --hilfe|-h|--help) BEFEHL=hilfe ;;
+    --pruefen) BEFEHL=pruefen; if [ $# -gt 1 ] && [ "${2#-}" = "$2" ]; then ARG=$2; shift; fi ;;
+    --paket) BEFEHL=paket; [ $# -gt 1 ] || { echo "Bitte eine id angeben: sudo sysex2 --paket <id>" >&2; exit 1; }; ARG=$2; shift ;;
+    *) echo "Unbekannte Angabe: $1. Hilfe: sysex2 --hilfe" >&2; exit 1 ;;
+  esac
+  shift
+done
+[ -n "$ZIEL" ] || ZIEL=$(ziel_erkennen)
+
+case "$BEFEHL" in
+  hilfe) hilfe ;;
+  version) echo "sysex2 $VERSION" ;;
+  liste)
+    freigegeben
+    if [ ! -s "$TMP/liste" ]; then echo "Für $ZIEL ist gerade kein Paket freigegeben."; exit 0; fi
+    echo "Freigegebene Pakete für $ZIEL (neuestes zuerst):"
+    while IFS=$'\t' read -r id datum blatt titel sha; do
+      printf '  %-14s %s  Blatt %-4s %s\n' "$id" "$(datum_de "$datum")" "$blatt" "$titel"
+    done < "$TMP/liste" ;;
+  pruefen)
+    freigegeben; waehlen "$ARG" || nicht_frei "$ARG"; holen
+    echo "Prüfung für Paket $ID: $TITEL ($ZIEL). Es wird nichts geändert."
+    [ "$(id -u)" -eq 0 ] || echo "Ohne sudo lässt sich die Sperre von Konten nicht lesen. Genauer: sudo sysex2 --pruefen $ID"
+    SYSEX2_PRUEFEN=1 bash "$TMP/paket.sh" ;;
+  paket) braucht_sudo --paket "$ARG"; freigegeben; waehlen "$ARG" || nicht_frei "$ARG"; starten ;;
+  menue) braucht_sudo; freigegeben; menue ;;
+  update)
+    [ "$(id -u)" -eq 0 ] || { echo "Bitte so starten: sudo sysex2 --update" >&2; exit 1; }
+    laden install.sh "$TMP/install.sh"
+    SYSEX2_URL="$URL" bash "$TMP/install.sh" "--$ZIEL" ;;
+  hinweis) MELDUNG=""; hinweis; [ -z "$MELDUNG" ] || echo "$MELDUNG" ;;
+  melden)
+    MELDUNG=""; hinweis; [ -n "$MELDUNG" ] || exit 0
+    g="${XDG_CACHE_HOME:-$HOME/.cache}/sysex2-gemeldet"
+    [ "$(cat "$g" 2>/dev/null)" = "$ZIEL/$ID" ] && exit 0
+    command -v notify-send >/dev/null && notify-send "SYSEX2 Startpaket" "${MELDUNG#SYSEX2: }"
+    mkdir -p "$(dirname "$g")"; echo "$ZIEL/$ID" > "$g" ;;
+  einrichten) [ "$(id -u)" -eq 0 ] || exit 1; einrichten ;;
+esac
