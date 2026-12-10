@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SYSEX2 Freigabe</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; color: #1b1b1b; }
+  h1 { font-size: 1.4rem; margin-bottom: .2rem; }
+  h2 { font-size: 1.1rem; margin-top: 1.6rem; }
+  .klein { color: #555; font-size: .9rem; }
+  .kasten { border: 1px solid #ccc; border-radius: 6px; padding: .8rem 1rem; margin: 1rem 0; }
+  #jetzt { background: #f3f7f2; border-color: #9cb894; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid #e5e5e5; }
+  tr.geaendert { background: #fff6dc; }
+  label.schalter { display: inline-flex; gap: .4rem; align-items: center; cursor: pointer; }
+  button { font: inherit; padding: .35rem .8rem; margin: .2rem .3rem .2rem 0; cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  input[type=password] { font: inherit; width: 24rem; max-width: 100%; }
+  #meldung { min-height: 1.4rem; font-weight: 600; }
+  #meldung.fehler { color: #a40000; }
+  code { background: #f2f2f2; padding: 0 .2rem; }
+</style>
+</head>
+<body>
+<h1>SYSEX2 Startpakete: Freigabe</h1>
+<p class="klein">Repo <code>colmixofficial/sysex2-vm-stand</code>. Schüler sehen nur freigegebene Pakete.
+Änderungen sind nach bis zu 5 Minuten bei den Schülern (GitHub hält die Dateien so lange zwischen).</p>
+
+<div id="jetzt" class="kasten">Lade ...</div>
+
+<div class="kasten">
+  <div id="anmeldung"></div>
+  <p class="klein">Token: auf GitHub unter Settings, Developer settings, Fine-grained tokens.
+  Nur dieses Repo, Berechtigung Contents: Read and write. Der Token bleibt nur in diesem Browser (localStorage).</p>
+</div>
+
+<div>
+  <button id="bisHeute" disabled>Bis heute freigeben</button>
+  <button id="allesAus" disabled>Alles aus</button>
+  <button id="speichern" disabled>Speichern</button>
+  <button id="verwerfen" disabled>Änderungen verwerfen</button>
+</div>
+<p id="meldung"></p>
+
+<div id="listen"></div>
+
+<script>
+"use strict";
+const REPO = "colmixofficial/sysex2-vm-stand", BRANCH = "main";
+const API = "https://api.github.com/repos/" + REPO + "/contents/";
+const SYSTEME = [["desktop", "Desktop"], ["server", "Server"]];
+let token = localStorage.getItem("sysex2_token") || "";
+let katalog = [], gespeichert = null, entwurf = null, sha = null;
+
+const $ = id => document.getElementById(id);
+const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
+const datumDe = d => d.slice(8, 10) + "." + d.slice(5, 7) + "." + d.slice(0, 4);
+const heute = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const kopie = o => JSON.parse(JSON.stringify(o));
+const an = (f, z, id) => !!(f[z] && f[z][id] === true);
+
+function melden(text, fehler) { $("meldung").textContent = text; $("meldung").className = fehler ? "fehler" : ""; }
+function kopf() {
+  const h = { "Accept": "application/vnd.github+json" };
+  if (token) h["Authorization"] = "Bearer " + token;
+  return h;
+}
+function dekodieren(b64) { return new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, "")), c => c.charCodeAt(0))); }
+function kodieren(text) { let s = ""; new TextEncoder().encode(text).forEach(b => s += String.fromCharCode(b)); return btoa(s); }
+
+async function holen(pfad) {
+  const r = await fetch(API + pfad + "?ref=" + BRANCH, { headers: kopf(), cache: "no-store" });
+  if (!r.ok) throw new Error(pfad + " nicht lesbar (HTTP " + r.status + ")" + (r.status === 401 ? ". Token ungültig?" : ""));
+  const j = await r.json();
+  return { text: dekodieren(j.content), sha: j.sha };
+}
+
+async function laden() {
+  melden("Lade ...");
+  try {
+    const k = await holen("katalog.json"), f = await holen("freigabe.json");
+    katalog = JSON.parse(k.text).pakete;
+    gespeichert = JSON.parse(f.text); sha = f.sha;
+    for (const [z] of SYSTEME) if (typeof gespeichert[z] !== "object" || gespeichert[z] === null) gespeichert[z] = {};
+    entwurf = kopie(gespeichert);
+    melden("");
+  } catch (e) { melden("Fehler: " + e.message, true); }
+  zeigen();
+}
+
+function aenderungen() {
+  const liste = [];
+  for (const p of katalog) {
+    const vorher = an(gespeichert, p.ziel, p.id), nachher = an(entwurf, p.ziel, p.id);
+    if (vorher !== nachher) liste.push(p.ziel + " " + p.id + (nachher ? " an" : " aus"));
+  }
+  return liste;
+}
+
+function zeigen() {
+  // Anmeldung
+  const a = $("anmeldung"); a.replaceChildren();
+  if (token) {
+    a.append(el("span", "Token ist in diesem Browser gespeichert. Schalten und Speichern sind möglich. "));
+    const b = el("button", "Token vergessen");
+    b.onclick = () => { localStorage.removeItem("sysex2_token"); token = ""; zeigen(); melden("Token vergessen. Nur lesen."); };
+    a.append(b);
+  } else {
+    a.append(el("span", "Ohne Token: nur lesen. Token einfügen: "));
+    const i = el("input"); i.type = "password"; i.placeholder = "github_pat_..."; i.autocomplete = "off";
+    const b = el("button", "Token speichern");
+    b.onclick = () => { const t = i.value.trim(); if (!t) return; localStorage.setItem("sysex2_token", t); token = t; laden(); };
+    a.append(i, b);
+  }
+
+  // Das sehen die Schüler jetzt
+  const j = $("jetzt"); j.replaceChildren(el("strong", "Das sehen die Schüler jetzt (gespeicherter Stand):"));
+  const ul = el("ul");
+  for (const [z, name] of SYSTEME) {
+    const frei = katalog.filter(p => p.ziel === z && gespeichert && an(gespeichert, z, p.id))
+      .sort((x, y) => (y.datum + y.id).localeCompare(x.datum + x.id));
+    ul.append(el("li", name + ": " + (frei.length
+      ? "neuestes " + frei[0].titel + " (" + frei[0].id + "), insgesamt " + frei.length + " freigegeben"
+      : "kein Paket freigegeben")));
+  }
+  j.append(ul);
+
+  // Listen
+  const L = $("listen"); L.replaceChildren();
+  for (const [z, name] of SYSTEME) {
+    L.append(el("h2", name));
+    const pak = katalog.filter(p => p.ziel === z).sort((x, y) => (y.datum + y.id).localeCompare(x.datum + x.id));
+    if (!pak.length) { L.append(el("p", "Noch keine Pakete.")); continue; }
+    const t = el("table"), kopfzeile = el("tr");
+    for (const s of ["Freigabe", "Datum", "Blatt", "Titel", "id"]) kopfzeile.append(el("th", s));
+    t.append(kopfzeile);
+    for (const p of pak) {
+      const tr = el("tr"), td = el("td"), lab = el("label"), cb = el("input");
+      cb.type = "checkbox"; cb.checked = an(entwurf, z, p.id); cb.disabled = !token;
+      cb.onchange = () => { if (cb.checked) entwurf[z][p.id] = true; else delete entwurf[z][p.id]; zeigen(); };
+      lab.className = "schalter"; lab.append(cb, el("span", cb.checked ? "an" : "aus")); td.append(lab);
+      if (an(gespeichert, z, p.id) !== an(entwurf, z, p.id)) tr.className = "geaendert";
+      tr.append(td, el("td", datumDe(p.datum)), el("td", p.blatt), el("td", p.titel), el("td", p.id));
+      t.append(tr);
+    }
+    L.append(t);
+  }
+
+  const offen = aenderungen().length > 0;
+  $("bisHeute").disabled = $("allesAus").disabled = !token || !entwurf;
+  $("speichern").disabled = !token || !offen;
+  $("verwerfen").disabled = !offen;
+  $("speichern").textContent = offen ? "Speichern (" + aenderungen().length + " Änderungen)" : "Speichern";
+}
+
+$("bisHeute").onclick = () => { const h = heute(); for (const p of katalog) if (p.datum <= h) entwurf[p.ziel][p.id] = true; zeigen(); };
+$("allesAus").onclick = () => { for (const [z] of SYSTEME) entwurf[z] = {}; zeigen(); };
+$("verwerfen").onclick = () => { entwurf = kopie(gespeichert); zeigen(); melden(""); };
+$("speichern").onclick = async () => {
+  const liste = aenderungen(); if (!liste.length) return;
+  $("speichern").disabled = true; melden("Speichere ...");
+  try {
+    const frisch = await holen("freigabe.json");
+    if (frisch.sha !== sha) { await laden(); melden("freigabe.json wurde inzwischen geändert. Neu geladen, bitte noch einmal schalten.", true); return; }
+    const neu = {};
+    for (const [z] of SYSTEME) {
+      neu[z] = {};
+      for (const id of Object.keys(entwurf[z]).sort()) if (entwurf[z][id] === true) neu[z][id] = true;
+    }
+    for (const z of Object.keys(entwurf)) if (!(z in neu)) neu[z] = entwurf[z];
+    const r = await fetch(API + "freigabe.json", {
+      method: "PUT", headers: Object.assign(kopf(), { "Content-Type": "application/json" }),
+      body: JSON.stringify({ message: "Freigabe: " + liste.join(", "), content: kodieren(JSON.stringify(neu, null, 2) + "\n"), sha: sha, branch: BRANCH })
+    });
+    if (r.status === 409 || r.status === 422) { await laden(); melden("Konflikt beim Speichern. Neu geladen, bitte noch einmal.", true); return; }
+    if (r.status === 401 || r.status === 403 || r.status === 404) throw new Error("Token ungültig oder ohne Schreibrecht (Contents: Read and write, nur dieses Repo).");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    sha = j.content.sha; gespeichert = neu; entwurf = kopie(neu);
+    melden("Gespeichert: " + liste.join(", ") + ". Bei den Schülern nach bis zu 5 Minuten.");
+  } catch (e) { melden("Fehler: " + e.message, true); }
+  zeigen();
+};
+
+laden();
+</script>
+</body>
+</html>
