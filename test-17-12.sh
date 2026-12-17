@@ -25,6 +25,8 @@
 #   - leert den Befehlsverlauf.
 # Danach: sudo poweroff, in VirtualBox File > Export Appliance > PixelMosel-PC.ova
 
+{  # ganzes Skript als Block: bash liest alles, bevor es startet (sicher bei wget ... | sudo bash)
+exec </dev/null
 set -e
 V="${1:-}"
 case "$V" in A|B) ;; *) echo "Aufruf: sudo bash $0 A|B"; exit 1;; esac
@@ -261,3 +263,5 @@ if [ -n "$ME" ] && [ "$ME" != "$U" ] && [ "$ME" != root ]; then
   echo "Achtung: Das Konto $ME ist noch da, weil du damit angemeldet bist. Melde dich als iam (test123) an und starte die Zeile noch einmal."
 fi
 echo "Pruefen: sudo pixelmosel-start (1), Settings auf Standard. Dann sudo poweroff und exportieren."
+exit 0
+}
