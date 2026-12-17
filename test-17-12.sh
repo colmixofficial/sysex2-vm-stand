@@ -14,7 +14,8 @@
 #
 # Das Skript
 #   - setzt den Rechnernamen pixelmosel-pc und den Benutzer iam (test123, sudo),
-#   - entfernt Konten, Gruppen und /srv/studio aus frueheren Durchlaeufen,
+#   - macht die VM sauber: entfernt alle normalen Konten und Gruppen ausser iam, leert /srv,
+#     leert das Home von iam (Standardordner bleiben leer da), entfernt Uebungspakete,
 #   - legt den Unordnungs-Ordner im Home von iam an (Aufgabe 6),
 #   - baut die .deb-Datei fuer Aufgabe 10 und legt sie in ~/Downloads,
 #   - entfernt Testpaket, Spiele (Aufgabe 9) und cowsay, falls vorhanden,
@@ -38,19 +39,46 @@ id "$U" >/dev/null 2>&1 || useradd -m -s /bin/bash "$U"
 echo "$U:test123" | chpasswd
 usermod -aG sudo "$U"
 
-# 2. Reste frueherer Durchlaeufe entfernen (beide Varianten)
-for a in mia leo noah zoe kevin lina ella finn jona nora sofia; do
-  id "$a" >/dev/null 2>&1 && deluser --remove-home "$a" >/dev/null 2>&1 || true
+# 2. Sauberer Stand: alle normalen Konten und Gruppen weg, ausser iam
+#    (und ausser dem Konto, mit dem du gerade angemeldet bist, falls es nicht iam ist)
+KEEP="$U"; ME="${SUDO_USER:-}"
+[ -n "$ME" ] && [ "$ME" != "$U" ] && [ "$ME" != root ] && KEEP="$KEEP $ME"
+keep() { for k in $KEEP; do [ "$1" = "$k" ] && return 0; done; return 1; }
+for a in $(awk -F: '$3>=1000 && $3<60000 {print $1}' /etc/passwd); do
+  keep "$a" && continue
+  pkill -KILL -u "$a" >/dev/null 2>&1 || true
+  deluser --remove-home "$a" >/dev/null 2>&1 || userdel -r "$a" >/dev/null 2>&1 || true
 done
-for g in dev art test coder grafik qa mia ella; do
-  getent group "$g" >/dev/null && delgroup "$g" >/dev/null 2>&1 || true
+for g in $(awk -F: '$3>=1000 && $3<60000 {print $1}' /etc/group); do
+  keep "$g" && continue
+  delgroup "$g" >/dev/null 2>&1 || groupdel "$g" >/dev/null 2>&1 || true
 done
-rm -rf /srv/studio "$H/kevin_chaos" "$H/kevin_backup"
+# Home-Ordner ohne Konto entfernen
+for d in /home/*; do
+  [ -d "$d" ] || continue
+  keep "$(basename "$d")" || rm -rf "$d"
+done
+# /srv ganz leeren
+find /srv -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+# Home von iam: nur die Standardordner (leer) und die Einstellungen bleiben
+for x in "$H"/* ; do
+  [ -e "$x" ] || continue
+  case "$(basename "$x")" in
+    Desktop|Documents|Downloads|Music|Pictures|Public|Templates|Videos|snap) ;;
+    *) rm -rf "$x" ;;
+  esac
+done
+for d in Desktop Documents Downloads Music Pictures Public Templates Videos; do
+  [ -d "$H/$d" ] && find "$H/$d" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+done
+rm -rf "$H/.local/share/Trash" "$H/.local/share/recently-used.xbel" "$H/.lesshst" "$H/.viminfo" "$H/.nano" "$H/.ssh/known_hosts" "$H/.selected_editor" 2>/dev/null || true
+rm -f /etc/motd 2>/dev/null || true
 
-# 3. Pakete und Spiele aus dem Test entfernen
-for p in pixelmosel-launcher pixelmosel-tools gnome-mines gnome-sudoku cowsay; do
+# 3. Pakete und Spiele aus dem Test und aus dem Unterricht entfernen
+for p in pixelmosel-launcher pixelmosel-tools gnome-mines gnome-sudoku cowsay fortune-mod sl tree ncdu mc cmatrix; do
   dpkg -s "$p" >/dev/null 2>&1 && apt-get -y -q purge "$p" >/dev/null || true
 done
+apt-get -y -q autoremove >/dev/null 2>&1 || true
 if command -v snap >/dev/null 2>&1; then
   for s in gnome-mines gnome-sudoku; do snap list "$s" >/dev/null 2>&1 && snap remove --purge "$s" || true; done
 fi
@@ -228,4 +256,8 @@ fi
 
 # 9. Verlauf leeren
 rm -f "$H/.bash_history" /root/.bash_history
-echo "Fertig: Variante $V. Pruefen: sudo pixelmosel-start (1), Settings auf Standard. Dann sudo poweroff und exportieren."
+echo "Fertig: Variante $V. Normale Konten jetzt: $(awk -F: '$3>=1000 && $3<60000 {printf "%s ", $1}' /etc/passwd)"
+if [ -n "$ME" ] && [ "$ME" != "$U" ] && [ "$ME" != root ]; then
+  echo "Achtung: Das Konto $ME ist noch da, weil du damit angemeldet bist. Melde dich als iam (test123) an und starte die Zeile noch einmal."
+fi
+echo "Pruefen: sudo pixelmosel-start (1), Settings auf Standard. Dann sudo poweroff und exportieren."
