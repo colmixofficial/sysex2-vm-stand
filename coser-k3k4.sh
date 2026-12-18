@@ -60,19 +60,32 @@ if [ "$ROLE" = server ]; then IP="$NET.$SRV"; HOST="srv-$NAME"; else IP="$NET.$C
 echo "COSER K3 + K4 · $MODE · $ROLE ($HOST, $IP)"
 
 # ---------- Netzwerkkarten ----------
-# NAT-Karte = Karte mit der Standardroute; interne Karte = die andere echte Karte.
+# In VirtualBox heisst Adapter 1 in Ubuntu meist enp0s3, Adapter 2 meist enp0s8.
+# NAT-Karte = Karte mit der Standardroute (Internet); interne Karte = die andere echte Karte.
 IFS_ALL=$(for d in /sys/class/net/*; do n=$(basename "$d"); [ "$n" = lo ] && continue; [ -e "$d/device" ] && echo "$n"; done | sort)
 NAT_IF=$(ip route show default 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="dev"){print $(i+1); exit}}')
-[ -n "$NAT_IF" ] || NAT_IF=$(echo "$IFS_ALL" | head -n1)
+HAS_NET=1; [ -n "$NAT_IF" ] || { HAS_NET=0; NAT_IF=$(echo "$IFS_ALL" | head -n1); }
 IF="${COSER_IF:-$(echo "$IFS_ALL" | grep -vx "$NAT_IF" | head -n1)}"
 if [ -z "$IF" ]; then
   echo
-  echo "Die VM hat nur eine Netzwerkkarte ($NAT_IF)."
-  echo "VM ausschalten, in VirtualBox: Settings > Network > Adapter 2 > Enable,"
-  echo "Attached to: Internal Network, Name: $INTNET. Dann VM starten und das Skript noch einmal ausfuehren."
+  echo "  Diese VM hat nur EINE Netzwerkkarte: ${NAT_IF:-keine} (Adapter 1)."
+  echo "  Fuer den Test braucht jede VM, Server und Client, ZWEI Karten:"
+  echo "    Adapter 1 = NAT               -> Internet (fuer apt install)"
+  echo "    Adapter 2 = Internal Network  -> Verbindung Server <-> Client, Name: $INTNET"
+  echo
+  echo "  Adapter 2 stellst du in VirtualBox ein, nicht in Ubuntu:"
+  echo "    1. VM ausschalten (sudo poweroff)."
+  echo "    2. In VirtualBox die VM markieren > Settings > Network > Reiter Adapter 2."
+  echo "    3. Haken bei Enable Network Adapter, Attached to: Internal Network, Name: $INTNET, OK."
+  echo "    4. VM starten und diese Zeile noch einmal ausfuehren."
+  echo
+  echo "  Es wurde noch nichts geaendert."
   exit 1
 fi
-info "NAT-Karte: $NAT_IF, interne Karte: $IF"
+info "Adapter 1 (NAT, Internet): $NAT_IF · Adapter 2 (intern, $INTNET): $IF"
+if [ "$HAS_NET" = 0 ] && [ "$NOSYS" != 1 ]; then
+  warn "Kein Internet: Adapter 1 muss in VirtualBox auf NAT stehen (sonst geht apt install im Test nicht)."
+fi
 
 # ---------- 1. Benutzer iam ----------
 id "$U" >/dev/null 2>&1 || useradd -m -s /bin/bash "$U"

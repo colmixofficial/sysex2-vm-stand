@@ -97,7 +97,13 @@ Die Sicherung mit Déjà Dup (Blatt 31) kann kein Skript nachholen. Das Paket f�
 
 Für die Lehrkraft: richtet die zwei VMs für den Probetest oder den Rattrapage ein (Benutzer, Rechnername, interne Karte, Pakete). Eine Zeile im Terminal **jeder** VM, Server und Client. Das Skript erkennt selbst, ob es der Server (Ubuntu Server) oder der Client (Ubuntu Desktop) ist.
 
-Vorher in VirtualBox (VM ausgeschaltet, Settings > Network): Adapter 1 NAT, Adapter 2 Internal Network `JUGENDTREFF` (Probetest) bzw. `WERKSTATT` (Rattrapage).
+Vorher in VirtualBox, bei beiden VMs (VM ausgeschaltet, Settings > Network): Adapter 1 NAT, Adapter 2 Internal Network `JUGENDTREFF` (Probetest) bzw. `WERKSTATT` (Rattrapage). In Ubuntu heißt Adapter 1 dann meist `enp0s3` (Internet für apt) und Adapter 2 meist `enp0s8` (Verbindung Server und Client); das Skript erkennt die Namen selbst. Die Adapter gehören zur VirtualBox-Einstellung der VM, nicht zu Ubuntu: stellt die Lehrkraft sie vor dem Export (.ova) ein, haben die Schüler sie schon. Ohne Adapter 2 bricht das Skript ab, ändert nichts und sagt, was zu tun ist.
+
+Mit der Kommandozeile auf dem Windows-PC (VM ausgeschaltet, Name der VM anpassen):
+
+```
+"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" modifyvm "COSER-Server" --nic1 nat --nic2 intnet --intnet2 JUGENDTREFF
+```
 
 ```
 # Probetest (Jugendtreff, Server 10.20.30.5, Client 10.20.30.25)
