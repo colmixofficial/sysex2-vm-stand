@@ -1,0 +1,11 @@
+#!/bin/bash
+# Kurzform fuer coser-k3k4.sh rattrapage (COSER K3 + K4). Aufruf in jeder VM:
+#   wget -qO- raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/rt | sudo bash
+{
+exec </dev/null
+T=$(mktemp)
+wget -qO "$T" https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/coser-k3k4.sh || { echo "Download ging nicht (Internet ueber Adapter 1 NAT pruefen)."; rm -f "$T"; exit 1; }
+bash "$T" rattrapage "$@"; R=$?
+rm -f "$T"
+exit $R
+}

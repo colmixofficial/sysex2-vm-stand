@@ -107,5 +107,12 @@ wget -qO- https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/
 wget -qO- https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/coser-k3k4.sh | sudo bash -s rattrapage
 ```
 
+Kurzform (gleiche Wirkung):
+
+```
+wget -qO- raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/pt | sudo bash    # Probetest
+wget -qO- raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/rt | sudo bash    # Rattrapage
+```
+
 Erzwingen: `... | sudo bash -s probetest server` oder `... client`.
 Das Skript legt `iam` / `test123` (sudo) an, setzt den Rechnernamen (`srv-` bzw. `cl-jugendtreff` / `garage`), stellt die interne Karte fest ein (Server per `/etc/netplan/60-intern.yaml`, Client per NetworkManager-Verbindung `intern`), entfernt auf dem Server openssh-server, vsftpd und isc-dhcp-server, installiert auf dem Client ftp (und dhclient, falls es das Paket gibt) und löscht alte Testdateien und `~/.ssh` von iam. Man kann es vor jedem Test wieder ausführen. Danach einen Snapshot machen.
