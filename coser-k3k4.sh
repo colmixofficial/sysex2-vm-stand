@@ -20,7 +20,10 @@
 #   - stellt die interne Karte fest ein: Server .5 bzw. .10, Client .25 bzw. .50 (/24, ohne Gateway),
 #   - Server: entfernt openssh-server, vsftpd und isc-dhcp-server (die Schueler installieren sie im Test),
 #   - Client: installiert ftp (und dhclient, falls verfuegbar),
-#   - entfernt alte Testdateien und alte SSH-Schluessel von iam (sauberer Start).
+#   - entfernt alte Testdateien und alte SSH-Schluessel von iam (sauberer Start),
+#   - zeigt iam beim Oeffnen eines Terminals einen Hinweis: die Aufgaben stehen im Testdokument
+#     (Client: beim Anmelden am Desktop oeffnet sich das Terminal selbst).
+# Es loest KEINE Aufgabe: kein SSH, kein FTP, kein DHCP, keine Schluessel. Das machen die Schueler im Test.
 # Man kann es beliebig oft ausfuehren (z. B. vor jedem Test).
 
 {  # ganzes Skript als Block: bash liest alles, bevor es startet (sicher bei wget ... | sudo bash)
@@ -32,8 +35,10 @@ export DEBIAN_FRONTEND=noninteractive
 U=iam; H=/home/$U
 
 case "$MODE" in
-  probetest|pt)  NET=10.20.30;  SRV=5;  CLI=25; NAME=jugendtreff; INTNET=JUGENDTREFF ;;
-  rattrapage|rt) NET=192.168.77; SRV=10; CLI=50; NAME=garage;     INTNET=WERKSTATT ;;
+  probetest|pt)  NET=10.20.30;  SRV=5;  CLI=25; NAME=jugendtreff; INTNET=JUGENDTREFF
+                 TITEL="Probetest K3 + K4 · Jugendtreff Moselufer"; DOK="PT_COSER_DeinIAM.docx" ;;
+  rattrapage|rt) NET=192.168.77; SRV=10; CLI=50; NAME=garage;     INTNET=WERKSTATT
+                 TITEL="Rattrapage K3 + K4 · Garage Moselblick"; DOK="RT_COSER_DeinIAM.docx" ;;
   *) echo "Aufruf: ... | sudo bash -s probetest   oder   ... | sudo bash -s rattrapage"; exit 1 ;;
 esac
 [ "$(id -u)" -eq 0 ] || { echo "Bitte mit sudo starten."; exit 1; }
@@ -153,7 +158,37 @@ done
 rm -f "$H/.bash_history" 2>/dev/null || true
 ok "alte Testdateien und SSH-Schluessel von iam entfernt"
 
-# ---------- 6. Kontrolle ----------
+# ---------- 6. Hinweis beim Anmelden von iam (keine Aufgaben, keine Loesungen) ----------
+[ "$ROLE" = server ] && GERAET=Server || GERAET=Client
+[ -f "$H/.bashrc" ] || cp /etc/skel/.bashrc "$H/.bashrc" 2>/dev/null || touch "$H/.bashrc"
+sed -i '/^# >>> COSER-Hinweis/,/^# <<< COSER-Hinweis/d' "$H/.bashrc"
+cat >> "$H/.bashrc" <<HINWEIS
+# >>> COSER-Hinweis (vom Skript coser-k3k4.sh, wird bei jedem Lauf neu geschrieben)
+if [ -n "\$PS1" ]; then
+  printf '\n\033[1;36m  COSER · $TITEL\033[0m\n'
+  printf '  Du bist auf dem \033[1m$GERAET\033[0m, angemeldet als iam.\n\n'
+  printf '  Deine Aufgaben stehen nur im Dokument \033[1;33m$DOK\033[0m.\n'
+  printf '  Lies dort zuerst alle Aufgaben. Speichere regelmäßig mit Ctrl + S.\n\n'
+fi
+# <<< COSER-Hinweis
+HINWEIS
+chown "$U:$U" "$H/.bashrc"
+if [ "$ROLE" = client ]; then
+  # beim Anmelden am Desktop oeffnet sich ein Terminal mit dem Hinweis
+  mkdir -p "$H/.config/autostart"
+  cat > "$H/.config/autostart/coser-hinweis.desktop" <<'AUTOSTART'
+[Desktop Entry]
+Type=Application
+Name=COSER Hinweis
+Exec=sh -c 'for t in ptyxis gnome-terminal kgx x-terminal-emulator; do command -v "$t" >/dev/null 2>&1 && exec "$t"; done'
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+AUTOSTART
+  chown -R "$U:$U" "$H/.config"
+fi
+ok "Hinweis beim Anmelden: die Aufgaben stehen im Dokument $DOK"
+
+# ---------- 7. Kontrolle ----------
 echo
 if [ "$ROLE" = client ] && [ "$NOSYS" != 1 ]; then
   if ping -c 2 -W 2 "$NET.$SRV" >/dev/null 2>&1; then ok "ping $NET.$SRV (Server) antwortet"
