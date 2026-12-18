@@ -92,3 +92,20 @@ Im Terminal der VM (Strg+Alt+T) eine Zeile eingeben, danach abmelden und wieder 
 | Do 28.01. · Blatt 32 | `wget -qO sp.sh https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/startpakete/2027-01-28.sh && sudo bash sp.sh` |
 
 Die Sicherung mit Déjà Dup (Blatt 31) kann kein Skript nachholen. Das Paket für Blatt 32 zeigt dazu einen Hinweis.
+
+## COSER 3TPIF1 · K3 + K4: coser-k3k4.sh
+
+Für die Lehrkraft: richtet die zwei VMs für den Probetest oder den Rattrapage ein (Benutzer, Rechnername, interne Karte, Pakete). Eine Zeile im Terminal **jeder** VM, Server und Client. Das Skript erkennt selbst, ob es der Server (Ubuntu Server) oder der Client (Ubuntu Desktop) ist.
+
+Vorher in VirtualBox (VM ausgeschaltet, Settings > Network): Adapter 1 NAT, Adapter 2 Internal Network `JUGENDTREFF` (Probetest) bzw. `WERKSTATT` (Rattrapage).
+
+```
+# Probetest (Jugendtreff, Server 10.20.30.5, Client 10.20.30.25)
+wget -qO- https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/coser-k3k4.sh | sudo bash -s probetest
+
+# Rattrapage (Garage Moselblick, Server 192.168.77.10, Client 192.168.77.50)
+wget -qO- https://raw.githubusercontent.com/colmixofficial/sysex2-vm-stand/main/coser-k3k4.sh | sudo bash -s rattrapage
+```
+
+Erzwingen: `... | sudo bash -s probetest server` oder `... client`.
+Das Skript legt `iam` / `test123` (sudo) an, setzt den Rechnernamen (`srv-` bzw. `cl-jugendtreff` / `garage`), stellt die interne Karte fest ein (Server per `/etc/netplan/60-intern.yaml`, Client per NetworkManager-Verbindung `intern`), entfernt auf dem Server openssh-server, vsftpd und isc-dhcp-server, installiert auf dem Client ftp (und dhclient, falls es das Paket gibt) und löscht alte Testdateien und `~/.ssh` von iam. Man kann es vor jedem Test wieder ausführen. Danach einen Snapshot machen.
